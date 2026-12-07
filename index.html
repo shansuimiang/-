@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#FBFAF6" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)" />
+<title>科贸口袋 · 校园助手</title>
+<meta name="description" content="科贸口袋 —— 课表、成绩、教务系统、宿舍水电、空教室、专注计时，一个 App 全部搞定。开源、无广告、纯本地。" />
+<meta property="og:title" content="科贸口袋 · 校园助手" />
+<meta property="og:description" content="课表 · 成绩 · 教务系统 · 宿舍水电 · 空教室，一个 App 全部搞定。" />
+<meta property="og:type" content="website" />
+<link rel="icon" href="assets/icon-64.png" />
+<link rel="apple-touch-icon" href="assets/icon-192.png" />
+<style>
+  :root {
+    --bg: #fbfaf6;
+    --bg-soft: #f4f1ea;
+    --card: #ffffff;
+    --line: #eae4da;
+    --ink: #1f1b19;
+    --ink-2: #6f665f;
+    --ink-3: #9a918a;
+    --brand: #c9603f;
+    --brand-dark: #b3512f;
+    --brand-soft: #f7e8e1;
+    --shadow: 0 18px 40px -18px rgba(90, 56, 40, .35);
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141210;
+      --bg-soft: #1b1815;
+      --card: #1e1a17;
+      --line: #2e2823;
+      --ink: #f2ece5;
+      --ink-2: #a89e95;
+      --ink-3: #7d746c;
+      --brand: #d9704c;
+      --brand-dark: #c25f3c;
+      --brand-soft: #33221b;
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, .8);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+                 "Microsoft YaHei", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -22% -22% auto -22%;
+    height: 66vh;
+    background: radial-gradient(60% 60% at 50% 0%, rgba(201, 96, 63, .10), transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  a { color: inherit; text-decoration: none; }
+  img { max-width: 100%; }
+
+  /* ---------- 顶部导航 ---------- */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
+    background: rgba(251, 250, 246, .82);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid transparent;
+    transition: border-color .2s;
+  }
+  @media (prefers-color-scheme: dark) {
+    .nav { background: rgba(20, 18, 16, .82); background: color-mix(in srgb, var(--bg) 82%, transparent); }
+  }
+  .nav.scrolled { border-bottom-color: var(--line); }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: .2px; }
+  .brand img { width: 26px; height: 26px; border-radius: 8px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .brand span { font-size: 15px; }
+  .gh-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--ink-2);
+    padding: 7px 13px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card);
+    transition: color .18s, border-color .18s, transform .18s;
+  }
+  .gh-link:hover { color: var(--ink); border-color: var(--ink-3); }
+  .gh-link:active { transform: scale(.97); }
+  .gh-link svg { width: 15px; height: 15px; fill: currentColor; }
+
+  /* ---------- 主体 ---------- */
+  .wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 6px 20px calc(36px + env(safe-area-inset-bottom));
+  }
+
+  .hero { text-align: center; padding: 26px 0 4px; }
+
+  .app-icon {
+    width: 108px; height: 108px;
+    border-radius: 26px;
+    display: block;
+    margin: 0 auto 20px;
+    box-shadow: 0 20px 34px -14px rgba(150, 60, 36, .45), 0 2px 6px rgba(0,0,0,.08);
+  }
+
+  h1 {
+    font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif;
+    font-size: 44px;
+    line-height: 1.14;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin: 0 0 14px;
+  }
+
+  .tagline {
+    margin: 0 auto 16px;
+    max-width: 21em;
+    font-size: 15px;
+    color: var(--ink-2);
+    letter-spacing: .2px;
+  }
+  .tagline b { color: var(--ink); font-weight: 600; }
+  .tagline .dot { color: var(--ink-3); margin: 0 5px; }
+  .tagline .big { display: block; margin-top: 2px; color: var(--ink-2); }
+
+  .pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 16px; }
+  .pills span {
+    font-size: 11.5px; color: var(--ink-2);
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    padding: 3px 10px; border-radius: 999px;
+    letter-spacing: .3px;
+  }
+
+  .meta {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; color: var(--ink-3);
+    margin: 0 0 24px;
+    font-variant-numeric: tabular-nums;
+  }
+  .meta i { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-3); display: inline-block; }
+
+  /* ---------- 按钮 ---------- */
+  .actions { display: grid; gap: 12px; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; height: 56px;
+    border-radius: 16px;
+    font-size: 17px; font-weight: 600;
+    letter-spacing: .5px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform .16s ease, background .2s, box-shadow .2s, border-color .2s;
+    user-select: none;
+    font-family: inherit;
+  }
+  .btn:active { transform: scale(.975); }
+  .btn svg { width: 19px; height: 19px; }
+
+  .btn-primary {
+    background: var(--brand);
+    color: #fff;
+    box-shadow: 0 12px 26px -12px rgba(201, 96, 63, .85);
+  }
+  .btn-primary:hover { background: var(--brand-dark); }
+  .btn-primary.done { background: #4b8a5a; box-shadow: 0 12px 26px -12px rgba(75, 138, 90, .8); }
+
+  .btn-ghost {
+    background: var(--card);
+    color: var(--ink);
+    border-color: var(--line);
+    box-shadow: 0 6px 18px -14px rgba(0,0,0,.5);
+  }
+  .btn-ghost:hover { border-color: var(--ink-3); }
+
+  .hint {
+    font-size: 12px; color: var(--ink-3);
+    margin: 14px 0 0;
+    line-height: 1.75;
+  }
+  .hint a { color: var(--ink-2); border-bottom: 1px solid var(--line); }
+
+  /* ---------- Star ---------- */
+  .star-wrap { display: flex; justify-content: center; margin: 22px 0 2px; }
+  .star-btn {
+    display: inline-flex; align-items: center;
+    height: 44px; padding: 0 4px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 14.5px; color: var(--ink-2);
+    transition: border-color .2s, color .2s, transform .16s;
+  }
+  .star-btn:active { transform: scale(.97); }
+  .star-btn:hover { border-color: var(--ink-3); color: var(--ink); }
+  .star-btn .l { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; }
+  .star-btn .l svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+  .star-btn:hover .l svg { fill: rgba(201, 96, 63, .16); stroke: var(--brand); }
+  .star-btn .c {
+    padding: 0 15px;
+    border-left: 1px solid var(--line);
+    color: var(--brand); font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 分隔标题 ---------- */
+  .divider {
+    display: flex; align-items: center; gap: 14px;
+    margin: 34px 0 18px;
+    color: var(--ink-3); font-size: 12px; letter-spacing: 2px;
+  }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  /* ---------- 功能卡 ---------- */
+  .features { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .feat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 15px 14px;
+    transition: border-color .2s, transform .2s;
+  }
+  .feat:hover { border-color: var(--ink-3); transform: translateY(-1px); }
+  .feat .ico {
+    width: 30px; height: 30px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: var(--brand-soft);
+    color: var(--brand);
+    margin-bottom: 9px;
+  }
+  .feat .ico svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .feat h3 { margin: 0 0 3px; font-size: 14px; font-weight: 600; letter-spacing: .2px; }
+  .feat p { margin: 0; font-size: 12px; color: var(--ink-3); line-height: 1.55; }
+
+  .feat.wide { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 12px; }
+  .feat.wide .ico { flex: none; margin-bottom: 0; }
+
+  /* ---------- 更新说明 ---------- */
+  .notes {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 4px 16px;
+  }
+  .notes details { border-top: 1px solid var(--line); }
+  .notes details:first-of-type { border-top: 0; }
+  .notes summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 13px 0;
+    font-size: 13.5px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .notes summary::-webkit-details-marker { display: none; }
+  .notes summary .ver { color: var(--brand); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .notes summary .chev { transition: transform .2s; color: var(--ink-3); font-size: 12px; }
+  .notes details[open] summary .chev { transform: rotate(90deg); }
+  .notes ul { margin: 0 0 14px; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); line-height: 1.85; }
+  .notes li::marker { color: var(--brand); }
+
+  /* ---------- 预览 ---------- */
+  .preview { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .phone {
+    aspect-ratio: 9 / 15;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: linear-gradient(170deg, var(--bg-soft), var(--card));
+    padding: 12px 10px;
+    overflow: hidden;
+    position: relative;
+  }
+  .sk-bar { height: 7px; border-radius: 4px; background: var(--line); margin-bottom: 7px; }
+  .sk-bar.w40 { width: 40%; }
+  .sk-bar.w70 { width: 70%; }
+  .sk-bar.w90 { width: 90%; }
+  .sk-card {
+    border-radius: 9px; background: var(--brand-soft); height: 38px; margin: 9px 0;
+    display: grid; place-items: center; font-size: 10.5px; color: var(--brand); font-weight: 600;
+  }
+  .sk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 8px; }
+  .sk-grid span { height: 14px; border-radius: 3px; background: var(--line); }
+  .sk-grid span.on { background: color-mix(in srgb, var(--brand) 55%, var(--line)); }
+
+  /* ---------- 窄屏适配 ---------- */
+  @media (max-width: 380px) {
+    .wrap { padding-left: 16px; padding-right: 16px; }
+    h1 { font-size: 38px; }
+    .app-icon { width: 96px; height: 96px; border-radius: 23px; }
+    .btn { height: 52px; font-size: 16px; }
+    .feat { padding: 13px 12px; }
+    .feat h3 { font-size: 13.5px; }
+    .feat p { font-size: 11.5px; }
+    .tagline { font-size: 14px; }
+  }
+  @media (min-width: 700px) {
+    .wrap { max-width: 520px; }
+  }
+
+  /* ---------- 页脚 ---------- */
+  footer {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--ink-3);
+    text-align: center;
+    line-height: 1.9;
+  }
+  footer p { margin: 0 0 6px; }
+  footer a { color: var(--ink-2); }
+  footer a:hover { color: var(--brand); }
+
+  .toast {
+    position: fixed;
+    left: 50%; bottom: calc(28px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 20px);
+    background: #2b2724; color: #fff;
+    font-size: 13.5px;
+    padding: 11px 18px;
+    border-radius: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s, transform .25s;
+    z-index: 60;
+    max-width: 82vw;
+    text-align: center;
+    box-shadow: 0 12px 30px -10px rgba(0,0,0,.55);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="brand">
+    <img src="assets/icon-64.png" alt="" />
+    <span>科贸口袋</span>
+  </div>
+  <a class="gh-link" href="https://github.com/shansuimiang/GKZUPocket" target="_blank" rel="noopener">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+    GitHub
+  </a>
+</header>
+
+<div class="wrap">
+
+  <section class="hero">
+    <img class="app-icon" src="assets/icon-512.png" alt="科贸口袋 图标" width="108" height="108" />
+    <h1>科贸口袋</h1>
+    <p class="tagline">
+      <b>课表</b><span class="dot">·</span><b>成绩</b><span class="dot">·</span><b>教务系统</b><br />
+      <b>宿舍水电</b><span class="dot">·</span><b>空教室</b><span class="dot">·</span><b>专注计时</b>
+      <span class="big">一个 App 全部搞定</span>
+    </p>
+
+    <div class="pills">
+      <span>开源免费</span><span>无广告</span><span>数据留在本机</span>
+    </div>
+
+    <p class="meta">v1.2.4 <i></i> 约 5.9 MB <i></i> Android 8.0+</p>
+
+    <div class="actions">
+      <a class="btn btn-primary" id="downloadBtn" href="#" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/>
+        </svg>
+        <span id="downloadLabel">下载 APK</span>
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/shansuimiang/GKZUPocket" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        GitHub 直连
+      </a>
+    </div>
+
+    <p class="hint">
+      直链下载，无需注册<br />
+      浏览器提示「未知来源」时，选择允许安装即可
+    </p>
+
+    <div class="star-wrap">
+      <a class="star-btn" href="https://github.com/shansuimiang/GKZUPocket" target="_blank" rel="noopener" title="去 GitHub 点个 Star">
+        <span class="l">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.8L12 3.6Z"/></svg>
+          点个 Star
+        </span>
+        <span class="c" id="starCount">--</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="divider">功 能</div>
+
+  <section class="features">
+    <div class="feat">
+      <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3M7.5 13h2M12 13h2M16.5 13h1M7.5 17h2M12 17h2"/></svg></div>
+      <h3>课表</h3>
+      <p>周视图 + 今日时间线，还能放桌面小组件</p>
+    </div>
+    <div class="feat">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 19.5V15M9 19.5V10M14 19.5V6.5M19 19.5V12"/><path d="M3 21h18"/></svg></div>
+      <h3>成绩查询</h3>
+      <p>直连教务 JSON，按学期一键切换</p>
+    </div>
+    <div class="feat">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M7 3h10a2 2 0 0 1 2 2v16l-7-4-7 4V5a2 2 0 0 1 2-2Z"/><path d="M9.5 8.5h5M9.5 12h5"/></svg></div>
+      <h3>教务全家桶</h3>
+      <p>考试、培养方案、评教、选课、空教室</p>
+    </div>
+    <div class="feat">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3s5.5 5.6 5.5 9.5A5.5 5.5 0 0 1 12 18a5.5 5.5 0 0 1-5.5-5.5C6.5 8.6 12 3 12 3Z"/><path d="M4 21h16"/></svg></div>
+      <h3>宿舍水电</h3>
+      <p>学籍信息、电费余额、完美校园</p>
+    </div>
+    <div class="feat">
+      <div class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8.5 11h5"/></svg></div>
+      <h3>校园网页</h3>
+      <p>内嵌 AIC 智能校园、图书馆、统一支付</p>
+    </div>
+    <div class="feat">
+      <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.8M9 2h6"/></svg></div>
+      <h3>高效学习</h3>
+      <p>专注计时、课表壁纸、课程提醒，纯本地</p>
+    </div>
+    <div class="feat wide">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.5 3.2 8.3 8 9 4.8-.7 8-4.5 8-9V7l-8-4Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg></div>
+      <div>
+        <h3>账号只在你手里</h3>
+        <p>登录与查询都在本机完成，不上传服务器、不收集个人信息；开源可查，6 MB 不到，老机型也流畅。</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider">更 新</div>
+
+  <section class="notes">
+    <details open>
+      <summary><span><span class="ver">v1.2.4</span> · 当前版本</span><span class="chev">›</span></summary>
+      <ul>
+        <li>课表：周视图、今日时间线、桌面小组件</li>
+        <li>成绩：JSON 直连，按学期切换</li>
+        <li>教务系统完整版：考试 / 培养方案 / 评教 / 选课 / 空教室</li>
+        <li>学籍信息：宿舍水电、完美校园</li>
+        <li>内嵌校园网页：AIC 智能校园、图书馆、统一支付平台</li>
+        <li>高效学习：专注计时、课表壁纸、课程提醒（纯本地）</li>
+      </ul>
+    </details>
+    <details>
+      <summary><span>历史版本与源码</span><span class="chev">›</span></summary>
+      <ul>
+        <li><a href="https://github.com/shansuimiang/GKZUPocket/releases" target="_blank" rel="noopener">Releases 页面</a> 可下载全部历史 APK</li>
+        <li><a href="https://github.com/shansuimiang/GKZUPocket" target="_blank" rel="noopener">GitHub 仓库</a> 提供完整源码</li>
+      </ul>
+    </details>
+  </section>
+
+  <div class="divider">预 览</div>
+
+  <section class="preview" aria-hidden="true">
+    <div class="phone">
+      <div class="sk-bar w70"></div>
+      <div class="sk-bar w40" style="margin-bottom:12px"></div>
+      <div class="sk-grid">
+        <span></span><span class="on"></span><span></span><span></span>
+        <span class="on"></span><span class="on"></span><span></span><span></span>
+        <span></span><span></span><span class="on"></span><span></span>
+        <span class="on"></span><span></span><span></span><span class="on"></span>
+        <span></span><span class="on"></span><span class="on"></span><span></span>
+        <span class="on"></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="phone">
+      <div class="sk-bar w40"></div>
+      <div class="sk-bar w90" style="margin-bottom:12px"></div>
+      <div class="sk-card">绩点 3.72</div>
+      <div class="sk-bar w90"></div>
+      <div class="sk-bar w70" style="margin-top:6px"></div>
+      <div class="sk-bar w90" style="margin-top:6px"></div>
+      <div class="sk-bar w40" style="margin-top:6px"></div>
+      <div class="sk-card" style="background:var(--bg-soft);color:var(--ink-2)">本学期 24 学分</div>
+    </div>
+  </section>
+
+  <footer>
+    <p>
+      <a href="https://github.com/shansuimiang/GKZUPocket" target="_blank" rel="noopener">GitHub 仓库</a>
+      &nbsp;·&nbsp;
+      <a href="https://github.com/shansuimiang/GKZUPocket/releases" target="_blank" rel="noopener">历史版本</a>
+      &nbsp;·&nbsp;
+      <a href="#" id="copyLink">复制下载链接</a>
+    </p>
+    <p>科贸口袋 · 非官方校园助手 · 与学校官方无关</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============ 配置区：换版本只改这里 ============ */
+  var CONFIG = {
+    version: "1.2.4",
+    // 稳定直链（推荐：永久有效，随 tag 固定）
+    apkUrl: "https://github.com/shansuimiang/GKZUPocket/releases/download/1.2.4/GKZU-1.2.4.apk",
+    // 备用签名直链（会过期，失效后主链接仍然可用）
+    apkMirror: "https://release-assets.githubusercontent.com/github-production-release-asset/1475487487/5bff7225-ffc9-481b-bf7c-9979275df004?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-07T17%3A25%3A44Z&rscd=attachment%3B+filename%3DGKZU-1.2.4.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-07T16%3A24%3A54Z&ske=2026-12-07T17%3A25%3A44Z&sks=b&skv=2018-11-09&sig=WW20l9tRjtm8j5Cn9%2FgxG8D4FXTyvs2FrYlgisPYDlo%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjY2MDk5NCwibmJmIjoxNzk2NjYwNjk0LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.6CJx-QDsAttSpbSTdWLOLIGvwsTeljSoJWJ-c0q6Fwg&response-content-disposition=attachment%3B%20filename%3DGKZU-1.2.4.apk&response-content-type=application%2Fvnd.android.package-archive",
+    fileName: "GKZU-1.2.4.apk",
+    repo: "shansuimiang/GKZUPocket"
+  };
+  /* ================================================ */
+
+  var dl = document.getElementById("downloadBtn");
+  var dlLabel = document.getElementById("downloadLabel");
+  dl.setAttribute("href", CONFIG.apkUrl);
+  dl.setAttribute("download", CONFIG.fileName);
+
+  dl.addEventListener("click", function () {
+    dlLabel.textContent = "开始下载…";
+    dl.classList.add("done");
+    setTimeout(function () {
+      dl.classList.remove("done");
+      dlLabel.textContent = "下载 APK";
+    }, 2600);
+  });
+
+  /* 顶部导航滚动描边 */
+  var nav = document.getElementById("nav");
+  function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 4); }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  /* Toast */
+  var toastEl = document.getElementById("toast");
+  var toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 1900);
+  }
+
+  /* 复制直链 */
+  document.getElementById("copyLink").addEventListener("click", function (e) {
+    e.preventDefault();
+    var text = CONFIG.apkUrl;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast("下载链接已复制");
+      }).catch(function () { fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  });
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); toast("下载链接已复制"); }
+    catch (err) { toast("复制失败，请长按手动复制"); }
+    document.body.removeChild(ta);
+  }
+
+  /* Star 数（离线或限流时保留占位） */
+  fetch("https://api.github.com/repos/" + CONFIG.repo, { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (d) {
+      if (typeof d.stargazers_count === "number") {
+        document.getElementById("starCount").textContent = d.stargazers_count;
+      }
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>
